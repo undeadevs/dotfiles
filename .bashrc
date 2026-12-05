@@ -1,3 +1,4 @@
+export PATH="/home/undeadevs/.local/bin:$PATH"
 #
 # ~/.bashrc
 #

@@ -1,11 +1,10 @@
 return {
   "neovim/nvim-lspconfig",
-  event = "BufRead",
+  event = {"BufRead", "BufNew", "InsertEnter"},
   dependencies = {
     { "williamboman/mason.nvim", config = true },
     "williamboman/mason-lspconfig.nvim",
     { "j-hui/fidget.nvim", opts = {} },
-    { "folke/neodev.nvim", opts = {} },
   },
 
   config = function()
@@ -64,7 +63,8 @@ return {
       tailwindcss = {},
       yamlls = {},
       clangd = {},
-      phpactor = {},
+      intelephense = {},
+      tinymist = {},
 
       lua_ls = {
         settings = {
@@ -96,33 +96,33 @@ return {
       ensure_installed = vim.tbl_keys(servers),
     })
 
-    mason_lspconfig.setup_handlers({
-      function(server_name)
-        local server = servers[server_name]
-        if server then
-          server.capabilities = server.capabilities or capabilities
-          server.on_attach = server.on_attach or on_attach
-          require("lspconfig")[server_name].setup(server)
-        else
-          require("lspconfig")[server_name].setup({
-            capabilities = capabilities,
-            on_attach = on_attach,
-            settings = {},
-          })
-        end
+    for server_name, server in pairs(servers) do
+      server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
+      vim.lsp.config(server_name, server)
+    end
+
+    vim.lsp.config("gdscript", {})
+    vim.lsp.enable("gdscript")
+
+    -- vim.lsp.config("hls", {
+    --   filetypes = { "haskell", "lhaskell", "cabal" },
+    -- })
+    -- vim.lsp.enable("hls")
+
+    vim.lsp.enable(vim.tbl_keys(servers or {}))
+
+    vim.api.nvim_create_autocmd('LspAttach', {
+      callback = function(args)
+        on_attach(nil, args.buf)
       end,
     })
 
-    require("lspconfig")["hls"].setup({
-      filetypes = { "haskell", "lhaskell", "cabal" },
-    })
-
-    require("lspconfig")["gdscript"].setup({
-    })
-
-    package.loaded["lsp-handlers"] = {
-      capabilities = capabilities,
-      on_attach = on_attach,
-    }
+    vim.o.fillchars = 'eob: ,fold: ,foldopen:,foldsep: ,foldclose:'
+    vim.o.foldcolumn = '1'
+    vim.o.foldenable = true
+    vim.o.foldexpr = 'v:lua.vim.lsp.foldexpr()'
+    vim.o.foldlevel = 99
+    vim.o.foldlevelstart = 99
+    vim.o.foldmethod = 'expr'
   end,
 }

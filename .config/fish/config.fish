@@ -177,13 +177,51 @@ set -gx QT_IM_MODULE fcitx
 set -gx XMODIFIERS "@im=fcitx"
 
 function brc
-    z $(fd --base-directory ~/code -a --no-ignore --max-depth 3 --type d | fzf)
+    z $(fd --base-directory ~/code -a --no-ignore --exact-depth 2 --type d | fzf)
+end
+
+function propn
+    if set -q TMUX_SHELL
+        set project_dir "$(fd --base-directory ~/code -a --no-ignore --exact-depth 2 --type d | fzf --tmux)"
+    else
+        set project_dir "$(fd --base-directory ~/code -a --no-ignore --exact-depth 2 --type d | fzf)"
+    end
+    if test -n "$project_dir"
+        set project_dir "$(realpath $project_dir)"
+        set project_session "$(basename $project_dir)"
+        set ex_session "$(tmux list-sessions -F '#S: #{session_path}' | grep ": $project_dir\$" | cut -d ':' -f1)"
+        if test -n "$ex_session"
+            set project_session $ex_session
+        end
+        if set -q TMUX
+            if not tmux has-session -t "$project_session"
+                TMUX= tmux new-session -c $project_dir -s $project_session -d
+            end
+            tmux switch-client -t $project_session
+        else
+            if not tmux has-session -t "$project_session"
+                tmux new-session -c $project_dir -s $project_session -d
+            end
+            tmux attach-session -t $project_session
+        end
+    end
+end
+
+function t
+    if set -q TMUX
+    else
+        set tmux_temp_session "$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13; echo)"
+        tmux new-session -d $tmux_temp_session 
+        tmux run-shell ~/.tmux/plugins/tmux-resurrect/scripts/restore.sh
+        tmux attach
+    end
 end
 
 alias supacman="sudo pacman"
 alias gitzip="git archive HEAD -o"
 
 alias gdot="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
+alias ..="cd .."
 
 # pnpm
 set -gx PNPM_HOME "/home/undeadevs/.local/share/pnpm"
@@ -197,7 +235,32 @@ set --export BUN_INSTALL "$HOME/.bun"
 set --export PATH $BUN_INSTALL/bin $PATH
 
 # nvm
-set -Ux nvm_default_version "latest"
+set -Ux nvm_default_version "v23.11.0"
 
 # Created by `pipx` on 2023-09-20 03:48:02
 set PATH $PATH /home/undeadevs/.local/bin
+
+set PATH $PATH /home/undeadevs/bin
+
+# Android
+set --export ANDROID "$HOME/Android"
+set --export PATH $ANDROID/latest/cmdline-tools $PATH
+set --export PATH $ANDROID/latest/cmdline-tools/bin $PATH
+set --export PATH $ANDROID/platform-tools $PATH
+# Android SDK
+set --export ANDROID_SDK "$HOME/ANDROID"
+set --export PATH $ANDROID_SDK $PATH
+
+# cargo
+set --export CARGO_PATH "$HOME/.cargo"
+set --export PATH $CARGO_PATH/bin $PATH
+
+# composer
+set --export COMPOSER_PATH "$HOME/.config/composer"
+set --export PATH $COMPOSER_PATH/vendor/bin $PATH
+
+# set --export CHROME_EXECUTABLE $(which google-chrome-stable)
+
+pyenv init - fish | source
+
+direnv hook fish | source
